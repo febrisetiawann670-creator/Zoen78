@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Febri Slot VIP - Scrollable Edition</title>
+<style>
+html, body {
+    margin:0;
+    padding:0;
+    font-family: Arial, sans-serif;
+    background:#0a0a0a;
+    color:white;
+    height:100%;
+    overflow-y: auto; /* Bisa scroll vertical */
+    text-align:center;
+}
+header{
+    background:#222;
+    padding:20px;
+    box-shadow:0 0 20px #fff;
+    position:sticky;
+    top:0;
+    z-index:10;
+}
+.container{
+    max-width:600px;
+    margin:20px auto;
+    padding:20px;
+    background:rgba(0,0,0,0.7);
+    border-radius:15px;
+    box-shadow:0 0 25px #0ff;
+}
+#slot{
+    font-size:80px;
+    margin:20px 0;
+    text-shadow:0 0 20px #0ff,0 0 30px #0ff;
+    transition: all 0.1s;
+}
+#coins,#userName{
+    font-size:18px;
+    margin:10px 0;
+}
+input{
+    padding:5px;
+    margin:5px;
+    width:90%;
+    max-width:250px;
+    border-radius:5px;
+    border:none;
+}
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+    margin:10px;
+    background:#0ff;
+    color:#000;
+    font-weight:bold;
+    box-shadow:0 0 10px #0ff;
+    transition:0.2s;
+}
+button:hover{
+    background:#0cc;
+    box-shadow:0 0 20px #0ff;
+}
+.flash{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:white;
+    opacity:0;
+    pointer-events:none;
+    z-index:9999;
+}
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<header>
+<h1>Febri Slot VIP - Scrollable Edition</h1>
+<p>Spin & Menang x10 dari Bet!</p>
+</header>
+
+<div class="container">
+
+<div id="menuAwal">
+<button onclick="showLogin()">Login</button>
+<button onclick="showRegister()">Register</button>
+</div>
+
+<div id="userLogin" style="display:none">
+<p>Login Player</p>
+<input type="text" id="loginName" placeholder="Username"><br>
+<input type="password" id="loginPass" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+<button onclick="backMenu()">Kembali</button>
+</div>
+
+<div id="userRegister" style="display:none">
+<p>Register Player Baru</p>
+<input type="text" id="regName" placeholder="Username"><br>
+<input type="password" id="regPass" placeholder="Password"><br>
+<button onclick="register()">Register</button>
+<button onclick="backMenu()">Kembali</button>
+</div>
+
+<div id="gameArea" style="display:none">
+<p id="userName"></p>
+<p id="saldo">Saldo: <span id="coins">100</span> Koin</p>
+
+<h3>Atur Bet Anda (Minimal 5 Koin)</h3>
+<input type="number" id="betAmount" placeholder="Masukkan jumlah koin" min="5">
+<div id="slot">🎰🎰🎰</div>
+<button id="spinBtn">Spin</button>
+<p id="hasil"></p>
+
+<h2>Withdraw Koin</h2>
+<input type="number" id="withdrawAmount" placeholder="Jumlah Koin">
+<button onclick="withdraw()">Withdraw</button>
+
+<h2>Deposit Koin</h2>
+<button onclick="deposit()">Deposit ke Dana/GoPay</button>
+<p>Nomor Dana/GoPay: <b>081387271066</b></p>
+
+<p><a href="admin.html" target="_blank">Admin Panel</a></p>
+</div>
+
+<audio id="spinSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
+<audio id="winSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+<audio id="loseSound" src="https://www.soundjay.com/button/sounds/button-3.mp3"></audio>
+<audio id="thunder" src="https://www.soundjay.com/nature/sounds/thunder-01.mp3"></audio>
+
+<script>
+// ---- Script sama dengan versi final sebelumnya ----
+let playerName="", saldo=0, spinning=false;
+let symbols=["🍒","🍋","🔔","💎","7️⃣"];
+let spinSound=document.getElementById("spinSound");
+let winSound=document.getElementById("winSound");
+let loseSound=document.getElementById("loseSound");
+let thunder=document.getElementById("thunder");
+let flashDiv=document.getElementById("flash");
+
+function showLogin(){ document.getElementById("menuAwal").style.display="none"; document.getElementById("userLogin").style.display="block"; }
+function showRegister(){ document.getElementById("menuAwal").style.display="none"; document.getElementById("userRegister").style.display="block"; }
+function backMenu(){ document.getElementById("userLogin").style.display="none"; document.getElementById("userRegister").style.display="none"; document.getElementById("menuAwal").style.display="block"; }
+
+function register(){
+    let name=document.getElementById("regName").value.trim();
+    let pass=document.getElementById("regPass").value.trim();
+    if(!name||!pass){ alert("Masukkan username & password!"); return; }
+    let data=JSON.parse(localStorage.getItem("players")||"{}");
+    if(data[name]){ alert("Username sudah terdaftar!"); return; }
+    data[name]={password:pass,saldo:100};
+    localStorage.setItem("players",JSON.stringify(data));
+    alert("Akun baru dibuat dengan saldo 100 koin!");
+    backMenu();
+}
+
+function login(){
+    let name=document.getElementById("loginName").value.trim();
+    let pass=document.getElementById("loginPass").value.trim();
+    if(!name||!pass){ alert("Masukkan username & password!"); return; }
+    let data=JSON.parse(localStorage.getItem("players")||"{}");
+    if(!data[name]){ alert("Username tidak ditemukan!"); return; }
+    if(data[name].password!==pass){ alert("Password salah!"); return; }
+
+    playerName=name; saldo=data[name].saldo;
+    document.getElementById("userLogin").style.display="none";
+    document.getElementById("menuAwal").style.display="none";
+    document.getElementById("gameArea").style.display="block";
+    document.getElementById("userName").textContent="Player: "+playerName;
+    document.getElementById("coins").textContent=saldo;
+}
+
+function getAdminConfig(){ 
+    return JSON.parse(localStorage.getItem("slotConfig")||'{"winChance":0.3,"vipPlayers":{}}'); 
+}
+
+function getBet(){
+    let bet=parseInt(document.getElementById("betAmount").value);
+    if(isNaN(bet)||bet<5){ alert("Minimal bet 5 koin!"); return null; }
+    if(bet>saldo){ alert("Saldo tidak cukup!"); return null; }
+    return bet;
+}
+
+document.getElementById("spinBtn").addEventListener("click", spin);
+
+function spin(){
+    if(spinning) return;
+    if(!playerName){ alert("Silahkan login dulu!"); return; }
+
+    let bet=getBet();
+    if(!bet) return;
+
+    spinning=true;
+    spinSound.play();
+    let slotDiv=document.getElementById("slot");
+    let hasilDiv=document.getElementById("hasil");
+
+    let cfg=getAdminConfig();
+    let vip=cfg.vipPlayers[playerName] || {};
+    let winChance=vip.winChance!==undefined?vip.winChance:cfg.winChance;
+
+    let steps=30,i=0;
+    let anim=setInterval(()=>{
+        let temp=[];
+        for(let j=0;j<3;j++) temp.push(symbols[Math.floor(Math.random()*symbols.length)]);
+        slotDiv.textContent=temp.join("");
+        i++;
+        if(i>=steps){
+            clearInterval(anim);
+            let result=[];
+            for(let j=0;j<3;j++) result.push(Math.random()<winChance?symbols[0]:symbols[Math.floor(Math.random()*symbols.length)]);
+            slotDiv.textContent=result.join("");
+
+            let koin=0,outcome="";
+            if(result.every(s=>s===result[0])){
+                outcome="Menang";
+                koin=bet*10;
+                saldo+=koin;
+                hasilDiv.textContent="⚡ Menang x10! +"+koin+" Koin!";
+                winSound.play();
+                thunder.play();
+                flashDiv.style.opacity=1;
+                setTimeout(()=>flashDiv.style.opacity=0,200);
+                if(navigator.vibrate){ navigator.vibrate([300,100,300]); }
+            } else {
+                outcome="Kalah";
+                koin=-bet;
+                saldo=Math.max(0,saldo+koin);
+                hasilDiv.textContent="Kalah -"+bet+" Koin";
+                loseSound.play();
+            }
+            document.getElementById("coins").textContent=saldo;
+            saveSaldo(result,outcome,koin);
+            spinning=false;
+        }
+    },50);
+}
+
+function saveSaldo(result,outcome,koin){
+    let data=JSON.parse(localStorage.getItem("players")||"{}");
+    data[playerName].saldo=saldo;
+    localStorage.setItem("players",JSON.stringify(data));
+
+    let history=JSON.parse(localStorage.getItem("spinHistory")||"[]");
+    history.push({player:playerName,result:result?result.join(""):"Spin",outcome:outcome,coins:koin,time:new Date().toLocaleString()});
+    localStorage.setItem("spinHistory",JSON.stringify(history));
+}
+
+function withdraw(){
+    let amt=parseInt(document.getElementById("withdrawAmount").value);
+    if(isNaN(amt)||amt<=0){ alert("Jumlah invalid!"); return; }
+    if(amt>saldo){ alert("Saldo tidak cukup!"); return; }
+
+    saldo-=amt;
+    document.getElementById("coins").textContent=saldo;
+
+    let data=JSON.parse(localStorage.getItem("players")||"{}");
+    data[playerName].saldo=saldo;
+    localStorage.setItem("players",JSON.stringify(data));
+
+    let withdraws=JSON.parse(localStorage.getItem("withdrawHistory")||"[]");
+    withdraws.push({player:playerName,coins:amt,time:new Date().toLocaleString()});
+    localStorage.setItem("withdrawHistory",JSON.stringify(withdraws));
+
+    alert("Withdraw "+amt+" koin berhasil!");
+    window.open("https://wa.me/6281387271066?text="+encodeURIComponent("Halo Febri Murah, saya ingin withdraw "+amt+" koin dari slot!"),"_blank");
+}
+
+function deposit(){
+    if(!playerName){ alert("Silahkan login dulu!"); return; }
+    window.open("https://wa.me/6281387271066?text="+encodeURIComponent("Halo Febri Murah, saya ingin deposit koin slot!"),"_blank");
+
+    let deposits=JSON.parse(localStorage.getItem("depositHistory")||"[]");
+    deposits.push({player:playerName,time:new Date().toLocaleString(),nomor:"081387271066"});
+    localStorage.setItem("depositHistory",JSON.stringify(deposits));
+
+    alert("Deposit diarahkan ke WhatsApp nomor 081387271066");
+}
+</script>
+
+</body>
+</html>
